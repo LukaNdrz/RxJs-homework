@@ -1,0 +1,150 @@
+<div class="booking-wrapper">
+  <app-navbar></app-navbar>
+
+  <div class="booking-layout">
+    <div class="main-content">
+
+      <!-- Train Summary -->
+      <div class="section-card">
+        <h2 class="section-title">შეიყვანეთ თქვენი მონაცემები</h2>
+        <div class="train-summary">
+          <div class="train-summary-left">
+            <span class="train-badge">#{{ trainInfo.number }}</span>
+            <p class="train-name">{{ trainInfo.name }}</p>
+          </div>
+          <div class="train-summary-mid">
+            <div class="time-col">
+              <span class="time-label">გამგზავრება</span>
+              <span class="time-val">{{ trainInfo.departure }}</span>
+              <span class="station">{{ trainInfo.from }}</span>
+            </div>
+            <div class="arrow">➔</div>
+            <div class="time-col">
+              <span class="time-label">ჩასვლა</span>
+              <span class="time-val">{{ trainInfo.arrive }}</span>
+              <span class="station">{{ trainInfo.to }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contact Info -->
+      <div class="section-card">
+        <h2 class="section-title">საკონტაქტო ინფორმაცია</h2>
+        <div class="input-row">
+          <input class="form-input" type="email" placeholder="იმეილი" [(ngModel)]="contactEmail" />
+          <input class="form-input" type="tel" placeholder="ტელეფონის ნომერი" [(ngModel)]="contactPhone" />
+        </div>
+      </div>
+
+      <!-- Passengers -->
+      <div class="section-card">
+        <h2 class="section-title">მგზავრების ინფორმაცია</h2>
+
+        <div *ngFor="let p of passengerList; let i = index" class="passenger-block">
+          <h3 class="passenger-label">მგზავრი {{ i + 1 }}</h3>
+          <div class="passenger-row">
+            <button class="btn-seat" (click)="openSeatPicker(i)">
+              {{ p.seatId ? 'ადგილი: ' + p.seatNumber : 'ადგილის არჩევა' }}
+            </button>
+            <input class="form-input" type="text" placeholder="სახელი" [(ngModel)]="p.name" />
+            <input class="form-input" type="text" placeholder="გვარი" [(ngModel)]="p.surname" />
+            <input class="form-input" type="text" placeholder="პირადი ნომერი" [(ngModel)]="p.idNumber" />
+          </div>
+
+          <div class="luggage-info">
+            <div class="luggage-item">
+              <i class="ti ti-briefcase"></i>
+              <div>
+                <strong>Personal Item</strong>
+                <p>Purse, small backpack, briefcase</p>
+                <span class="included">✔ Included</span>
+              </div>
+            </div>
+            <div class="luggage-item">
+              <i class="ti ti-backpack"></i>
+              <div>
+                <strong>Carry-on bag</strong>
+                <p>Fits in overhead bin or under the seat</p>
+                <span class="included">✔ Included</span>
+              </div>
+            </div>
+            <div class="luggage-item">
+              <i class="ti ti-luggage"></i>
+              <div>
+                <strong>Checked Bags</strong>
+                <p>Large Bag Purse, small backpack</p>
+                <span class="not-included">✖ Not Included</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p *ngIf="error" class="error-msg">{{ error }}</p>
+    </div>
+
+    <!-- Invoice Sidebar -->
+    <div class="invoice">
+      <h3 class="invoice-title">ინვოისი</h3>
+      <div class="invoice-row">
+        <span>ადგილი</span><span>ფასი</span>
+      </div>
+      <div *ngFor="let p of passengerList; let i = index" class="invoice-passenger">
+        <span>მგზავრი {{ i + 1 }}{{ p.seatNumber ? ' · ' + p.seatNumber : '' }}</span>
+        <span>{{ p.seatId ? '—' : '—' }}</span>
+      </div>
+      <div class="invoice-row total">
+        <span>სულ:</span><span>{{ totalPrice }}.00₾</span>
+      </div>
+      <label class="checkbox-row">
+        <input type="checkbox" checked /> წავიკითხე და ვეთანხმები წესებს
+      </label>
+      <button class="btn-register" (click)="register()" [disabled]="loading">
+        {{ loading ? 'იტვირთება...' : 'ბილეთის რეჯისტრაცია' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Seat Picker Modal -->
+<div class="modal-overlay" *ngIf="showModal" (click)="closeModal()">
+  <div class="modal" (click)="$event.stopPropagation()">
+    <button class="modal-close" (click)="closeModal()">✕</button>
+
+    <!-- Wagon selector (train diagram) -->
+    <div class="wagon-selector">
+      <div
+        *ngFor="let v of vagons"
+        class="wagon-icon"
+        [class.active]="selectedVagon?.id === v.id"
+        (click)="selectVagon(v)"
+      >
+        <span class="wagon-num">{{ v.id }}</span>
+      </div>
+    </div>
+
+    <div *ngIf="selectedVagon">
+      <p class="wagon-name">{{ selectedVagon.name }} · ვაგონი {{ selectedVagon.id }}</p>
+      <p class="wagon-hint">გთხოვთ აირჩიოთ ვაგონი</p>
+
+      <div class="seat-grid-wrapper">
+        <div class="toilet-label">Toilet</div>
+        <div class="seat-grid">
+          <ng-container *ngFor="let seat of getSortedSeats(selectedVagon.seats)">
+            <button
+              class="seat-btn"
+              [class.occupied]="isSeatTaken(seat)"
+              [class.selected]="passengerList[modalPassengerIndex]?.seatId === seat.seatId"
+              (click)="selectSeat(seat)"
+              [disabled]="isSeatTaken(seat)"
+            >
+              {{ seat.number }}
+            </button>
+          </ng-container>
+        </div>
+        <div class="toilet-label toilet-bottom">Toilet</div>
+      </div>
+    </div>
+  </div>
+</div>
